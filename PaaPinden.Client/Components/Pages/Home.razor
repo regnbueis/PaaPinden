@@ -1,8 +1,93 @@
 @page "/"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@inject AuthenticationStateProvider authenticationStateProvider
+@inject IFeedPostRepository feedPostRepository
+@inject ILogger<Home> logger
 
-@* <PageTitle>Home</PageTitle> *@
-<PageTitle>Home</PageTitle>
+<PageTitle>Hjem – På pinden</PageTitle>
 
-<h1>Hello, world!</h1>
+<section class="home">
+
+    @if (isLoading)
+    {
+        <MudProgressCircular Indeterminate="true" aria-label="Henter dit feed" />
+    }
+    else if (!isAuthenticated)
+    {
+        <div class="home__login">
+            <MudText>Log ind for at se opslag fra de profiler, du følger.</MudText>
+            <Button Design="Button.ButtonDesign.Pink" Href="Account/Login?ReturnUrl=%2F">Log ind</Button>
+        </div>
+    }
+    else
+    {
+        <div class="home__columns">
+            <section class="home__feed" aria-labelledby="feed-heading">
+                <h2 id="feed-heading">Dit feed</h2>
+
+                @if (errorMessage != null)
+                {
+                    <MudAlert Severity="Severity.Error">@errorMessage</MudAlert>
+                }
+                else if (feedPosts.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info">Dit feed er tomt. Her vises opslag fra de profiler, du følger.</MudAlert>
+                }
+                else
+                {
+                    <div class="home__posts">
+                        @foreach (FeedPost feedPost in feedPosts)
+                        {
+                            <FeedPostComponent @key="feedPost.Id" Feedpost="feedPost" />
+                        }
+                    </div>
+                }
+            </section>
+
+            <aside class="home__forum">
+                <Sidebox Title="Samtaler i forum">
+                    <ErrorBoundary>
+                        <ChildContent>
+                            <ForumPostCollection />
+                        </ChildContent>
+                        <ErrorContent>
+                            <MudAlert Severity="Severity.Error">Samtalerne kunne ikke hentes. Prøv igen om lidt.</MudAlert>
+                        </ErrorContent>
+                    </ErrorBoundary>
+                    <Button Design="Button.ButtonDesign.GreenLink" Href="/forum">Se alle samtaler</Button>
+                </Sidebox>
+            </aside>
+        </div>
+    }
+</section>
+
 @code {
+    private List<FeedPost> feedPosts = new List<FeedPost>();
+    private bool isLoading = true;
+    private bool isAuthenticated;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
+            string? userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (state.User.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(userId))
+            {
+                isAuthenticated = true;
+                feedPosts = await feedPostRepository.GetAllByFollowedUsersAsync(userId);
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Forsidens feed kunne ikke hentes.");
+            errorMessage = "Dit feed kunne ikke hentes. Prøv igen om lidt.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
 }

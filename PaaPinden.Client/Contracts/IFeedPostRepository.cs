@@ -10,5 +10,6 @@ namespace PaaPinden.Contracts
         Task<List<FeedPost>> GetAllAsync();
         Task<FeedPost?> GetByIdAsync(string feedPostId);
         Task<List<FeedPost>> GetAllByUserIdAsync(string userId);
+        Task<List<FeedPost>> GetAllByFollowedUsersAsync(string userId);
     }
 }
