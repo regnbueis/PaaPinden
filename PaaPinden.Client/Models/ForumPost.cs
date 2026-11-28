@@ -13,8 +13,8 @@ namespace PaaPinden.Models
         public string Id { get; set; }
         [Required(ErrorMessage = "Skriv en titel.")]
         public string Title { get; set; }
-        public byte[] Media { get; set; }
-        public string MediaType { get; set; }
+        public byte[] Media { get; set; } = Array.Empty<byte>();
+        public string MediaType { get; set; } = string.Empty;
         [Required(ErrorMessage = "Skriv din samtale.")]
         public string Description { get; set; }
         public int Likes { get; set; }
