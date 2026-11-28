@@ -1,0 +1,232 @@
+@page "/forum/ny"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using Microsoft.AspNetCore.Identity
+@inject IForumPostRepository forumPostRepository
+@inject AuthenticationStateProvider authenticationStateProvider
+@inject UserManager<ApplicationUser> userManager
+@inject NavigationManager navigationManager
+@inject ILogger<CreateForumPost> logger
+
+<PageTitle>Start en samtale</PageTitle>
+
+<section class="create-forum">
+    <h1>Start en samtale</h1>
+
+    <div class="create-forum__layout">
+        <div class="create-forum__main">
+            <MudForm @ref="form" Model="post" Class="conversation-form" Disabled="isSaving">
+                <div class="conversation-form__author">
+                    <UserInfo User="author" Size="40" />
+                    <p>Offentligt opslag</p>
+                </div>
+
+                <MudTextField T="string" @bind-Value="post.Title" Label="Titel" Placeholder="Hvad vil du tale om?"
+                              Variant="Variant.Outlined" Required="true" RequiredError="Skriv en titel."
+                              MaxLength="160" Immediate="true" Class="conversation-field" />
+
+                <MudSelect T="ForumPostTopic?" @bind-Value="selectedTopic" Label="Emne" Variant="Variant.Outlined"
+                           Required="true" RequiredError="Vælg et emne." Class="conversation-field">
+                    @foreach (ForumPostTopic topic in Enum.GetValues<ForumPostTopic>())
+                    {
+                        <MudSelectItem T="ForumPostTopic?" Value="@((ForumPostTopic?)topic)">@topic</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudTextField T="string" @bind-Value="post.Description" Label="Din samtale" Lines="7"
+                              Placeholder="Del dit spørgsmål eller dine erfaringer…" Variant="Variant.Outlined"
+                              Required="true" RequiredError="Skriv din samtale." MaxLength="20000" Immediate="true"
+                              Class="conversation-field" />
+
+                <div class="conversation-form__extras">
+                    <div class="conversation-form__extra">
+                        <span class="conversation-form__label">Billede (valgfrit)</span>
+                        <MudFileUpload @ref="imageUpload" T="IBrowserFile" FilesChanged="UploadImageAsync" Accept=".jpg,.jpeg,.png,.webp" Disabled="isSaving">
+                            <CustomContent Context="upload">
+                                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" Class="image-upload"
+                                           OnClick="upload.OpenFilePickerAsync" Disabled="isSaving">Tilføj ét billede</MudButton>
+                            </CustomContent>
+                        </MudFileUpload>
+                        <small>JPG, PNG eller WebP, højst 5 MB.</small>
+                    </div>
+
+                    <div class="conversation-form__extra">
+                        <MudTextField T="string" @bind-Value="post.Link" Label="Opskriftslink (valgfrit)"
+                                      Placeholder="https://…" Variant="Variant.Outlined" Immediate="true"
+                                      Validation="@(new Func<string, string?>(ValidateLink))" />
+                    </div>
+
+                    <div class="conversation-form__extra">
+                        <span class="conversation-form__label">Tags (valgfrit)</span>
+                        <div class="tag-input">
+                            <MudTextField T="string" @bind-Value="newTag" Placeholder="Fx vendepinde" Variant="Variant.Outlined"
+                                          Immediate="true" OnKeyDown="HandleTagKeyDown" MaxLength="31" aria-label="Nyt tag" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Add" OnClick="AddTag" aria-label="Tilføj tag" />
+                        </div>
+                        <div class="conversation-tags">
+                            @foreach (string tag in post.Tags)
+                            {
+                                <MudChip T="string" Value="tag" OnClose="RemoveTag" Size="Size.Small">#@tag</MudChip>
+                            }
+                        </div>
+                        <small>Op til fem tags. Tryk Enter eller + for at tilføje.</small>
+                        @if (tagError != null)
+                        {
+                            <MudAlert Severity="Severity.Error" Dense="true">@tagError</MudAlert>
+                        }
+                    </div>
+                </div>
+                <p class="conversation-form__visibility">Samtalen bliver synlig for andre i forum.</p>
+            </MudForm>
+
+            <div class="create-forum__actions">
+                <Button Design="Button.ButtonDesign.GreenLink" Href="/forum" Disabled="isSaving">Annuller</Button>
+                <Button Design="Button.ButtonDesign.Pink" OnClick="SaveAsync" Disabled="@(isSaving || isUploading || author == null)">
+                    @if (isSaving)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+                        <span>Opretter…</span>
+                    }
+                    else
+                    {
+                        <span>Start samtale</span>
+                    }
+                </Button>
+            </div>
+        </div>
+
+        <aside class="create-forum__help">
+            <Sidebox Title="Hvilke emner kan du vælge?">
+                @foreach (ForumPostTopic topic in Enum.GetValues<ForumPostTopic>())
+                {
+                    <span>@topic</span>
+                }
+            </Sidebox>
+        </aside>
+    </div>
+</section>
+
+@code {
+    private MudForm form = default!;
+    private ForumPost post = new ForumPost();
+    private ApplicationUser? author;
+    private ForumPostTopic? selectedTopic;
+    private string newTag = string.Empty;
+    private string? tagError;
+    private bool isSaving;
+    private bool isUploading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
+        author = await userManager.GetUserAsync(state.User);
+    }
+
+    private string? ValidateLink(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+        if (Uri.TryCreate(value.Trim(), UriKind.Absolute, out Uri? link)
+            && (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp))
+        {
+            return null;
+        }
+        return "Brug et link, der begynder med https:// eller http://.";
+    }
+
+    private void AddTag()
+    {
+        tagError = null;
+        string tag = ForumPost.NormalizeTag(newTag);
+        if (!ForumPost.IsValidTag(tag))
+        {
+            tagError = "Brug 1–30 bogstaver, tal, bindestreger eller understregninger uden mellemrum.";
+            return;
+        }
+        if (post.Tags.Count >= ForumPost.MaximumTagCount)
+        {
+            tagError = "Du kan tilføje højst fem tags.";
+            return;
+        }
+        post.Tags.Add(tag);
+        newTag = string.Empty;
+    }
+
+    private void HandleTagKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            AddTag();
+        }
+    }
+
+    private void RemoveTag(MudChip<string> chip)
+    {
+        if (chip.Value != null)
+        {
+            post.Tags.Remove(chip.Value);
+        }
+        tagError = null;
+    }
+
+    private async Task UploadImageAsync(IBrowserFile? file)
+    {
+        imageError = null;
+        if (file == null)
+        {
+            post.Media = Array.Empty<byte>();
+            post.MediaType = string.Empty;
+            return;
+        }
+        try
+        {
+            isUploading = true;
+            using MemoryStream stream = new MemoryStream();
+            await file.OpenReadStream(5 * 1024 * 1024).CopyToAsync(stream);
+            byte[] bytes = stream.ToArray();
+            if (!HasImageSignature(bytes, file.ContentType))
+            {
+                imageError = "Filen indeholder ikke et gyldigt JPG-, PNG- eller WebP-billede.";
+                return;
+    }
+            post.Media = bytes;
+            post.MediaType = file.ContentType;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Billedet kunne ikke læses.");
+            imageError = "Billedet kunne ikke læses. Vælg filen igen.";
+    }
+        finally
+        {
+            isUploading = false;
+        }
+    }
+    private bool HasImageSignature(byte[] bytes, string contentType)
+    {
+        if (contentType == "image/jpeg")
+        {
+            return bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
+    }
+        if (contentType == "image/png")
+        {
+            return bytes.Length >= 8 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71
+                && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10;
+    }
+        return bytes.Length >= 12 && System.Text.Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF"
+            && System.Text.Encoding.ASCII.GetString(bytes, 8, 4) == "WEBP";
+    }
+    private async Task SaveAsync()
+    {
+        if (isSaving || isUploading)
+        {
+            return;
+        }
+        isSaving = true;
+        errorMessage = null;
+            AddTag();
+        }
+    }
+        }
