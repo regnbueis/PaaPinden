@@ -1,0 +1,11 @@
+<div class="forum-tags">
+    @foreach (string tag in Tags)
+    {
+        <MudChip T="string" Href="@ForumTag.GetSearchUrl(tag)" Size="Size.Small">#@tag</MudChip>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public List<string> Tags { get; set; } = new List<string>();
+}

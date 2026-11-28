@@ -1,0 +1,11 @@
+.forum-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+
+.forum-tags ::deep .mud-chip {
+    background: #e5e5d5;
+    color: #592b40;
+    margin: 0;
+}
