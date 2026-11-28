@@ -1,7 +1,7 @@
 <div class="forum-tags">
     @foreach (string tag in Tags)
     {
-        <MudChip T="string" Href="@ForumTag.GetSearchUrl(tag)" Size="Size.Small">#@tag</MudChip>
+        <MudChip T="string" Href="@ForumPost.GetTagSearchUrl(tag)" Size="Size.Small">#@tag</MudChip>
     }
 </div>
 
