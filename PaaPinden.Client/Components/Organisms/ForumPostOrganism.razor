@@ -27,16 +27,20 @@
         </div>
 
         <div class="d-flex flex-row flex-grow-1 gap-5 py-3">
-            <p>@Post.Description</p>
-            <img src="data:@Post.MediaType;base64,@Convert.ToBase64String(Post.Media)" style="width:33%;" class="rounded-4" />
+            <p style="white-space: pre-wrap;">@Post.Description</p>
+            @if (Post.Media.Length > 0)
+            {
+                <img src="data:@Post.MediaType;base64,@Convert.ToBase64String(Post.Media)" alt="Billede til samtalen" style="width:33%;" class="rounded-4" />
+            }
         </div>
 
         <div>
-            @if (Post.Link is not null)
+            @if (!string.IsNullOrWhiteSpace(Post.Link))
             {
                 <Button Design="Button.ButtonDesign.GreenLink" Href="@Post.Link">Se opskrift</Button>
             }
         </div>
+        <ForumTags Tags="Post.Tags" />
         <div>
             <div class="d-flex flex-row flex-grow-1 column-gap-5 py-3">
                 <Button Design="Button.ButtonDesign.Like">@Post.Likes</Button>
@@ -55,6 +59,7 @@
     [Parameter]
     public string id { get; set; }
 
+    [Parameter]
     public ForumPost? Post { get; set; }
 
     [Parameter]
@@ -106,7 +111,10 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        Post = await forumPostRepository.GetByIdAsync(id);
+        if (!string.IsNullOrEmpty(id))
+        {
+            Post = await forumPostRepository.GetByIdAsync(id);
+        }
         Navigation = navManager.Uri;
     }
 }
