@@ -21,6 +21,11 @@
                     <p>Offentligt opslag</p>
                 </div>
 
+                @if (errorMessage != null)
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-3">@errorMessage</MudAlert>
+                }
+
                 <MudTextField T="string" @bind-Value="post.Title" Label="Titel" Placeholder="Hvad vil du tale om?"
                               Variant="Variant.Outlined" Required="true" RequiredError="Skriv en titel."
                               MaxLength="160" Immediate="true" Class="conversation-field" />
@@ -48,6 +53,18 @@
                             </CustomContent>
                         </MudFileUpload>
                         <small>JPG, PNG eller WebP, højst 5 MB.</small>
+                        @if (imageError != null)
+                        {
+                            <MudAlert Severity="Severity.Error" Dense="true">@imageError</MudAlert>
+                        }
+                        @if (post.Media.Length > 0)
+                        {
+                            <img class="image-preview" src="@ImagePreview" alt="Forhåndsvisning af dit valgte billede" />
+                        }
+                        @if (post.Media.Length > 0 || imageError != null)
+                        {
+                            <MudButton OnClick="RemoveImageAsync" Size="Size.Small">Fjern billede</MudButton>
+                        }
                     </div>
 
                     <div class="conversation-form__extra">
@@ -108,13 +125,24 @@
 
 @code {
     private MudForm form = default!;
+    private MudFileUpload<IBrowserFile> imageUpload = default!;
     private ForumPost post = new ForumPost();
     private ApplicationUser? author;
     private ForumPostTopic? selectedTopic;
     private string newTag = string.Empty;
+    private string? errorMessage;
     private string? tagError;
+    private string? imageError;
     private bool isSaving;
     private bool isUploading;
+
+    private string ImagePreview
+    {
+        get
+        {
+            return $"data:{post.MediaType};base64,{Convert.ToBase64String(post.Media)}";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -143,6 +171,11 @@
         if (!ForumPost.IsValidTag(tag))
         {
             tagError = "Brug 1–30 bogstaver, tal, bindestreger eller understregninger uden mellemrum.";
+            return;
+        }
+        if (post.Tags.Contains(tag))
+        {
+            newTag = string.Empty;
             return;
         }
         if (post.Tags.Count >= ForumPost.MaximumTagCount)
@@ -180,6 +213,16 @@
             post.MediaType = string.Empty;
             return;
         }
+        if (file.Size > 5 * 1024 * 1024)
+        {
+            imageError = "Billedet må højst fylde 5 MB.";
+            return;
+        }
+        if (file.ContentType != "image/jpeg" && file.ContentType != "image/png" && file.ContentType != "image/webp")
+        {
+            imageError = "Vælg et JPG-, PNG- eller WebP-billede.";
+            return;
+        }
         try
         {
             isUploading = true;
@@ -190,7 +233,7 @@
             {
                 imageError = "Filen indeholder ikke et gyldigt JPG-, PNG- eller WebP-billede.";
                 return;
-    }
+            }
             post.Media = bytes;
             post.MediaType = file.ContentType;
         }
@@ -198,26 +241,36 @@
         {
             logger.LogWarning(exception, "Billedet kunne ikke læses.");
             imageError = "Billedet kunne ikke læses. Vælg filen igen.";
-    }
+        }
         finally
         {
             isUploading = false;
         }
     }
+
     private bool HasImageSignature(byte[] bytes, string contentType)
     {
         if (contentType == "image/jpeg")
         {
             return bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
-    }
+        }
         if (contentType == "image/png")
         {
             return bytes.Length >= 8 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71
                 && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10;
-    }
+        }
         return bytes.Length >= 12 && System.Text.Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF"
             && System.Text.Encoding.ASCII.GetString(bytes, 8, 4) == "WEBP";
     }
+
+    private async Task RemoveImageAsync()
+    {
+        post.Media = Array.Empty<byte>();
+        post.MediaType = string.Empty;
+        imageError = null;
+        await imageUpload.ClearAsync();
+    }
+
     private async Task SaveAsync()
     {
         if (isSaving || isUploading)
@@ -226,7 +279,41 @@
         }
         isSaving = true;
         errorMessage = null;
-            AddTag();
+        try
+        {
+            await form.ValidateAsync();
+            if (!form.IsValid || selectedTopic == null || imageError != null)
+            {
+                return;
+            }
+            if (!string.IsNullOrWhiteSpace(newTag))
+            {
+                AddTag();
+            }
+            if (tagError != null)
+            {
+                return;
+            }
+            AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
+            ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
+            if (state.User.Identity?.IsAuthenticated != true || currentUser == null)
+            {
+                errorMessage = "Log ind igen, før du opretter samtalen.";
+                return;
+            }
+            post.UserId = currentUser.Id;
+            post.Topic = selectedTopic.Value;
+            await forumPostRepository.CreateAsync(post);
+            navigationManager.NavigateTo("/Forum/" + post.Id);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Forumposten kunne ikke oprettes.");
+            errorMessage = "Samtalen kunne ikke oprettes. Dit indhold er bevaret, så du kan prøve igen.";
+        }
+        finally
+        {
+            isSaving = false;
         }
     }
-        }
+}
