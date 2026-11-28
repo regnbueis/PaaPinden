@@ -1,0 +1,19 @@
+<section class="sidebox-shell">
+    <MudPaper Elevation="0" Class="sidebox">
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <h2 class="sidebox__title">@Title</h2>
+        }
+        <div class="sidebox__content">
+            @ChildContent
+        </div>
+    </MudPaper>
+</section>
+
+@code {
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

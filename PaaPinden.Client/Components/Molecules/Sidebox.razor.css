@@ -1,0 +1,19 @@
+::deep .sidebox {
+    padding: 1.5rem;
+    border: 1px solid #e2cfc3;
+    border-radius: 1.75rem;
+    background: #fffdfa;
+    color: #592b40;
+    overflow-wrap: anywhere;
+}
+
+.sidebox__title {
+    margin: 0 0 1.25rem;
+    font: 700 1.5rem/1.15 Georgia, "Times New Roman", serif;
+}
+
+.sidebox__content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
