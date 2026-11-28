@@ -318,7 +318,6 @@ namespace PaaPinden.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Link")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("Media")
@@ -326,6 +325,10 @@ namespace PaaPinden.Migrations
                         .HasColumnType("varbinary(max)");
 
                     b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.PrimitiveCollection<string>("Tags")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
