@@ -4,7 +4,6 @@
 @inject IFeedPostRepository feedPostRepository
 @inject NavigationManager navigationManager
 
-<p>@(user != null ? user.UserName : "")</p>
 <EditForm Model="feedPost" FormName="createFeedPost" OnValidSubmit="submitFeedpost">
     <DataAnnotationsValidator></DataAnnotationsValidator>
     <ValidationSummary></ValidationSummary>
@@ -25,7 +24,6 @@
         </div>
     </div>
     <Button Design="Button.ButtonDesign.Pink" type="submit">Opret feedpost</Button>
-    <button class="btn btn-primary" type="submit">teeeeeeeest</button>
     
 </EditForm>
 
@@ -53,6 +51,5 @@
         await e.File.OpenReadStream().CopyToAsync(ms);
         feedPost.Media = ms.ToArray();
         feedPost.MediaType = e.File.ContentType;
-        //do something with bytes
     }
 }
