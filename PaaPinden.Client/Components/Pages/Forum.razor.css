@@ -41,19 +41,6 @@ h1 {
     flex: 0 0 18rem;
 }
 
-.forum__search,
-.forum__filter {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-}
-
-.forum__search ::deep .mud-input-control {
-    flex: 1;
-    min-width: 0;
-}
-
 .forum__posts {
     border: 1px solid #e2cfc3;
     border-radius: 1rem;
@@ -96,8 +83,3 @@ h1 {
     }
 }
 
-@media (max-width: 600px) {
-    .forum__filter {
-        flex-wrap: wrap;
-    }
-}

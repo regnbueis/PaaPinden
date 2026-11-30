@@ -11,6 +11,5 @@ namespace PaaPinden.Contracts
         Task<ForumPost?> GetByIdAsync(string forumPostId);
         Task<List<ForumPost>> GetAllByUserIdAsync(string userId);
         Task<List<ForumPost>> GetAllByTopicAsync(ForumPostTopic forumPostTopic);
-        Task<List<ForumPost>> GetAllByTagAsync(string tag);
     }
 }

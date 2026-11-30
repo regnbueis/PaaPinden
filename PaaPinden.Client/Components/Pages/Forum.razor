@@ -1,7 +1,6 @@
 @page "/forum"
 @rendermode InteractiveServer
 @inject IForumPostRepository forumPostRepository
-@inject NavigationManager navigationManager
 @inject ILogger<Forum> logger
 
 <PageTitle>Forum</PageTitle>
@@ -17,18 +16,6 @@
 
     <div class="forum__layout">
         <div class="forum__main">
-            <form class="forum__search" @onsubmit="Search" @onsubmit:preventDefault>
-                <MudTextField T="string" @bind-Value="searchTag" Label="Søg efter tag" Placeholder="Fx #vendepinde"
-                              Variant="Variant.Outlined" Immediate="true" MaxLength="31" />
-                <Button Design="Button.ButtonDesign.GreenLink" Type="submit">Søg</Button>
-            </form>
-            @if (!string.IsNullOrEmpty(Tag))
-            {
-                <div class="forum__filter">
-                    <span>Opslag med #@ForumPost.NormalizeTag(Tag)</span>
-                    <Button Design="Button.ButtonDesign.GreenLink" Href="/forum">Vis alle samtaler</Button>
-                </div>
-            }
             @if (isLoading)
             {
                 <MudProgressCircular Indeterminate="true" aria-label="Henter samtaler" />
@@ -39,7 +26,7 @@
             }
             else if (posts.Count == 0)
             {
-                <MudAlert Severity="Severity.Info">@EmptyMessage</MudAlert>
+                <MudAlert Severity="Severity.Info">Der er ingen samtaler endnu. Start den første samtale.</MudAlert>
             }
             else
             {
@@ -49,7 +36,6 @@
                         <article class="forum__post">
                             <a class="forum__post-title" href="@($"/Forum/{post.Id}")">@post.Title</a>
                             <p>@post.User?.Name · @post.Topic</p>
-                            <ForumTags Tags="post.Tags" />
                         </article>
                     }
                 </div>
@@ -67,42 +53,19 @@
 </section>
 
 @code {
-    [SupplyParameterFromQuery(Name = "tag")]
-    public string? Tag { get; set; }
-
     private List<ForumPost> posts = new List<ForumPost>();
-    private string searchTag = string.Empty;
     private string? errorMessage;
     private bool isLoading = true;
 
-    private string EmptyMessage
-    {
-        get
+    // Load all conversations once when the page is opened.
+    protected override async Task OnInitializedAsync()
         {
-            if (!string.IsNullOrEmpty(Tag))
-            {
-                return "Der er ingen samtaler med dette tag.";
-            }
-            return "Der er ingen samtaler endnu. Start den første samtale.";
-        }
-    }
-
-    protected override async Task OnParametersSetAsync()
-    {
         isLoading = true;
         errorMessage = null;
-        searchTag = ForumPost.NormalizeTag(Tag);
         try
         {
-            if (string.IsNullOrWhiteSpace(Tag))
-            {
                 posts = await forumPostRepository.GetAllAsync();
             }
-            else
-            {
-                posts = await forumPostRepository.GetAllByTagAsync(Tag);
-            }
-        }
         catch (Exception exception)
         {
             logger.LogError(exception, "Forumsamtalerne kunne ikke hentes.");
@@ -114,13 +77,4 @@
         }
     }
 
-    private void Search()
-    {
-        if (string.IsNullOrWhiteSpace(searchTag))
-        {
-            navigationManager.NavigateTo("/forum");
-            return;
-        }
-        navigationManager.NavigateTo(ForumPost.GetTagSearchUrl(searchTag));
-    }
 }
