@@ -9,7 +9,7 @@
 
     @if (!isAuthenticated)
     {
-        @* Guests must sign in before viewing the feed. *@
+        @* guests must sign in before viewing the feed. *@
         <div class="home__login">
             <MudText>Log ind for at se opslag.</MudText>
             @* returnUrl sends the user back to the homepage after signing in. %2F means /. *@
@@ -19,11 +19,11 @@
     else
     {
         <div class="home__columns">
-            @* The left column displays the feed. The right column displays the forum table. *@
+            @* the left column displays the feed. The right column displays the forum table. *@
             <section class="home__feed" aria-labelledby="feed-heading">
                 <h2 id="feed-heading">Dit feed</h2>
 
-                @* Display an empty feed message or the posts themselves. *@
+                @* display an empty feed message or the posts themselves. *@
                 @if (feedPosts.Count == 0)
                 {
                     <MudAlert Severity="Severity.Info">Der er ingen opslag endnu.</MudAlert>
@@ -33,7 +33,7 @@
                     <div class="home__posts">
                         @foreach (FeedPost feedPost in feedPosts)
                         {
-                            @* Reuse the existing card. @key identifies each post for Blazor. *@
+                            @* reuse the existing card. @key identifies each post for Blazor. *@
                             <FeedPostComponent @key="feedPost.Id" Feedpost="feedPost" />
                         }
                     </div>

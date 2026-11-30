@@ -6,7 +6,6 @@
 @inject AuthenticationStateProvider authenticationStateProvider
 @inject UserManager<ApplicationUser> userManager
 @inject NavigationManager navigationManager
-@inject ILogger<CreateForumPost> logger
 
 <PageTitle>Start en samtale</PageTitle>
 
@@ -14,30 +13,30 @@
     <h1>Start en samtale</h1>
 
     <div class="create-forum__layout">
-        <div class="create-forum__main">
+        <div class="create-forum__main">            
+            @* Disable the fields while the post is being saved. *@
             <MudForm @ref="form" Model="post" Class="conversation-form" Disabled="isSaving">
                 <div class="conversation-form__author">
                     <UserInfo User="author" Size="40" />
                     <p>Offentligt opslag</p>
                 </div>
 
-                @if (errorMessage != null)
-                {
-                    <MudAlert Severity="Severity.Error" Class="mb-3">@errorMessage</MudAlert>
-                }
-
+                @* Save the title in post.Title as the user types a title is required. *@
                 <MudTextField T="string" @bind-Value="post.Title" Label="Titel" Placeholder="Hvad vil du tale om?"
                               Variant="Variant.Outlined" Required="true" RequiredError="Skriv en titel."
                               MaxLength="160" Immediate="true" Class="conversation-field" />
 
+                @* store the selected topic the user must choose one before saving. *@
                 <MudSelect T="ForumPostTopic?" @bind-Value="selectedTopic" Label="Emne" Variant="Variant.Outlined"
                            Required="true" RequiredError="Vælg et emne." Class="conversation-field">
+                    @* Add one option for each topic in the enum. *@
                     @foreach (ForumPostTopic topic in Enum.GetValues<ForumPostTopic>())
                     {
                         <MudSelectItem T="ForumPostTopic?" Value="@((ForumPostTopic?)topic)">@topic</MudSelectItem>
                     }
                 </MudSelect>
 
+                @* Save the post text as the user types this field is also required. *@
                 <MudTextField T="string" @bind-Value="post.Description" Label="Din samtale" Lines="7"
                               Placeholder="Del dit spørgsmål eller dine erfaringer…" Variant="Variant.Outlined"
                               Required="true" RequiredError="Skriv din samtale." MaxLength="20000" Immediate="true"
@@ -46,21 +45,26 @@
                 <div class="conversation-form__extras">
                     <div class="conversation-form__extra">
                         <span class="conversation-form__label">Billede (valgfrit)</span>
+                        @* Read the selected file with UploadImageAsync *@
                         <MudFileUpload @ref="imageUpload" T="IBrowserFile" FilesChanged="UploadImageAsync" Accept=".jpg,.jpeg,.png,.webp" Disabled="isSaving">
                             <CustomContent Context="upload">
+                                @* Open the file picker when the user clicks the button. *@
                                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" Class="image-upload"
                                            OnClick="upload.OpenFilePickerAsync" Disabled="isSaving">Tilføj ét billede</MudButton>
                             </CustomContent>
                         </MudFileUpload>
                         <small>JPG, PNG eller WebP, højst 5 MB.</small>
+                        @* show a message if the selected image is too large or has the wrong file type. *@
                         @if (imageError != null)
                         {
                             <MudAlert Severity="Severity.Error" Dense="true">@imageError</MudAlert>
                         }
+                        @* show a preview when an image has been added. *@
                         @if (post.Media.Length > 0)
                         {
                             <img class="image-preview" src="@ImagePreview" alt="Forhåndsvisning af dit valgte billede" />
                         }
+                        @* let the user remove the image or clear an image error. *@
                         @if (post.Media.Length > 0 || imageError != null)
                         {
                             <MudButton OnClick="RemoveImageAsync" Size="Size.Small">Fjern billede</MudButton>
@@ -68,6 +72,7 @@
                     </div>
 
                     <div class="conversation-form__extra">
+                        @* the link is optional validateLink checks the address if one is entered. *@
                         <MudTextField T="string" @bind-Value="post.Link" Label="Opskriftslink (valgfrit)"
                                       Placeholder="https://…" Variant="Variant.Outlined" Immediate="true"
                                       Validation="@(new Func<string, string?>(ValidateLink))" />
@@ -78,8 +83,11 @@
             </MudForm>
 
             <div class="create-forum__actions">
+                @* Return to the forum without saving the post. *@
                 <Button Design="Button.ButtonDesign.GreenLink" Href="/forum" Disabled="isSaving">Annuller</Button>
+                @* Save the post button. button is disabled while saving uploading or waiting for the user details. *@
                 <Button Design="Button.ButtonDesign.Pink" OnClick="SaveAsync" Disabled="@(isSaving || isUploading || author == null)">
+                    @* Show progress while saving otherwise show the normal button text. *@
                     @if (isSaving)
                     {
                         <MudProgressCircular Indeterminate="true" Size="Size.Small" />
@@ -93,6 +101,7 @@
             </div>
         </div>
 
+        @* reuse Sidebox to show the available topics beside the form. *@
         <aside class="create-forum__help">
             <Sidebox Title="Hvilke emner kan du vælge?">
                 @foreach (ForumPostTopic topic in Enum.GetValues<ForumPostTopic>())
@@ -105,18 +114,12 @@
 </section>
 
 @code {
-    // The file size limit is specified in bytes: 5 MB = 5 * 1024 * 1024 bytes.
     private const long MaximumImageSize = 5 * 1024 * 1024;
-
-    // @ref in the form provides access to MudBlazor's validation and file picker.
     private MudForm form = default!;
     private MudFileUpload<IBrowserFile> imageUpload = default!;
-    // This is the post the user is currently filling in. It has not been saved yet.
     private ForumPost post = new ForumPost();
     private ApplicationUser? author;
-    // ? allows the selection to be empty. The user must choose a topic.
     private ForumPostTopic? selectedTopic;
-    private string? errorMessage;
     private string? imageError;
     private bool isSaving;
     private bool isUploading;
@@ -132,32 +135,35 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // Get the signed-in user for UserInfo at the top of the form.
+        // get the signedin user for UserInfo at the top of the form.
         AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
         author = await userManager.GetUserAsync(state.User);
     }
 
     private string? ValidateLink(string? value)
     {
-        // The link is optional. Returning null means that the field is valid.
+        // empty link is allowed
         if (string.IsNullOrWhiteSpace(value))
         {
             return null;
         }
-        // A supplied link must be an absolute web address using http or https.
-        if (Uri.TryCreate(value.Trim(), UriKind.Absolute, out Uri? link)
-            && (link.Scheme == Uri.UriSchemeHttps || link.Scheme == Uri.UriSchemeHttp))
+
+        // check that the link uses http or https
+        if (Uri.TryCreate(value.Trim(), UriKind.Absolute, out Uri? link))
         {
-            return null;
+            if (link.Scheme == "https" || link.Scheme == "http")
+            {
+                return null;
+            }
         }
+
         return "Brug et link, der begynder med https:// eller http://.";
     }
 
     private async Task UploadImageAsync(IBrowserFile? file)
     {
-        // Clear any previous error when the user selects a new file.
         imageError = null;
-        // The file picker sends null when the image is removed. An empty array avoids null errors.
+        // The file picker sends null when the image is removed and an empty array avoids null errors.
         if (file == null)
         {
             post.Media = Array.Empty<byte>();
@@ -174,25 +180,15 @@
             imageError = "Vælg et JPG-, PNG- eller WebP-billede.";
             return;
         }
-        try
-        {
-            // The save button is disabled while the image is being read.
-            isUploading = true;
-            using MemoryStream stream = new MemoryStream();
-            await file.OpenReadStream(MaximumImageSize).CopyToAsync(stream);
-            // Store the image bytes and content type on the post.
-            post.Media = stream.ToArray();
-            post.MediaType = file.ContentType;
-        }
-        catch (Exception exception)
-        {
-            logger.LogWarning(exception, "Billedet kunne ikke læses.");
-            imageError = "Billedet kunne ikke læses. Vælg filen igen.";
-        }
-        finally
-        {
-            isUploading = false;
-        }
+        // disable saving while the image is being read.
+        isUploading = true;
+        using MemoryStream stream = new MemoryStream();
+        await file.OpenReadStream(MaximumImageSize).CopyToAsync(stream);
+
+        // store the image and its file type on the post.
+        post.Media = stream.ToArray();
+        post.MediaType = file.ContentType;
+        isUploading = false;
     }
 
     private async Task RemoveImageAsync()
@@ -205,42 +201,38 @@
 
     private async Task SaveAsync()
     {
-        // prevent simultaneous saves and wait for any image upload to be done.
+        // stop if we are already saving or uploading an image.
         if (isSaving || isUploading)
         {
             return;
         }
         isSaving = true;
-        errorMessage = null;
-        try
-        {
-            // ask MudBlazor to validate the required fields.
-            await form.ValidateAsync();
-            if (!form.IsValid || selectedTopic == null || imageError != null)
-            {
-                return;
-            }
 
-            AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
-            ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
-            if (state.User.Identity?.IsAuthenticated != true || currentUser == null)
-            {
-                errorMessage = "Log ind igen, før du opretter samtalen.";
-                return;
-            }
-            post.UserId = currentUser.Id;
-            post.Topic = selectedTopic.Value;
-            await forumPostRepository.CreateAsync(post);
-            navigationManager.NavigateTo("/Forum/" + post.Id);
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "Forumposten kunne ikke oprettes.");
-            errorMessage = "Samtalen kunne ikke oprettes. Dit indhold er bevaret, så du kan prøve igen.";
-        }
-        finally
+        // Check that the required fields and image are valid.
+        await form.ValidateAsync();
+        if (!form.IsValid || selectedTopic == null || imageError != null)
         {
             isSaving = false;
+            return;
         }
+
+        // Get the current user again before saving the post.
+        AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
+        ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
+        if (state.User.Identity?.IsAuthenticated != true || currentUser == null)
+        {
+            isSaving = false;
+            navigationManager.NavigateTo("/Account/Login?ReturnUrl=%2Fforum%2Fny");
+            return;
+        }
+
+        // Set the author and topic and then saves the post.
+        post.UserId = currentUser.Id;
+        post.Topic = selectedTopic.Value;
+        await forumPostRepository.CreateAsync(post);
+        isSaving = false;
+
+        // Open the new post.
+        navigationManager.NavigateTo("/Forum/" + post.Id);
     }
 }
