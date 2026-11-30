@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Internal;
 using PaaPinden.Contracts;
 using PaaPinden.Data;
 using PaaPinden.Models;
@@ -55,22 +54,7 @@ namespace PaaPinden.Persistence
                 .ToListAsync();
         }
 
-        public async Task<List<FeedPost>> GetAllByFollowedUsersAsync(string userId)
-        {
-            if (string.IsNullOrWhiteSpace(userId))
-            {
-                return new List<FeedPost>();
-            }
 
-            using PaaPindenContext _context = _factory.CreateDbContext();
-
-            var query = from feedPost in _context.FeedPosts.AsNoTracking().Include("User")
-                        join follow in _context.Follows on feedPost.UserId equals follow.FollowedUserId
-                        where follow.UserId == userId
-                        select feedPost;
-
-            return await query.ToListAsync();
-        }
 
         public async Task<FeedPost?> GetByIdAsync(string feedPostId)
         {

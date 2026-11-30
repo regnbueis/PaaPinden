@@ -59,13 +59,13 @@
 
     // Load all conversations once when the page is opened.
     protected override async Task OnInitializedAsync()
-        {
+    {
         isLoading = true;
         errorMessage = null;
         try
         {
-                posts = await forumPostRepository.GetAllAsync();
-            }
+            posts = await forumPostRepository.GetAllAsync();
+        }
         catch (Exception exception)
         {
             logger.LogError(exception, "Forumsamtalerne kunne ikke hentes.");

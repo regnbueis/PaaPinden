@@ -1,44 +1,39 @@
 @page "/"
 @rendermode InteractiveServer
-@using System.Security.Claims
 @inject AuthenticationStateProvider authenticationStateProvider
 @inject IFeedPostRepository feedPostRepository
-@inject ILogger<Home> logger
 
 <PageTitle>Hjem – På pinden</PageTitle>
 
 <section class="home">
 
-    @if (isLoading)
+    @if (!isAuthenticated)
     {
-        <MudProgressCircular Indeterminate="true" aria-label="Henter dit feed" />
-    }
-    else if (!isAuthenticated)
-    {
+        @* Guests must sign in before viewing the feed. *@
         <div class="home__login">
-            <MudText>Log ind for at se opslag fra de profiler, du følger.</MudText>
+            <MudText>Log ind for at se opslag.</MudText>
+            @* returnUrl sends the user back to the homepage after signing in. %2F means /. *@
             <Button Design="Button.ButtonDesign.Pink" Href="Account/Login?ReturnUrl=%2F">Log ind</Button>
         </div>
     }
     else
     {
         <div class="home__columns">
+            @* The left column displays the feed. The right column displays the forum table. *@
             <section class="home__feed" aria-labelledby="feed-heading">
                 <h2 id="feed-heading">Dit feed</h2>
 
-                @if (errorMessage != null)
+                @* Display an empty feed message or the posts themselves. *@
+                @if (feedPosts.Count == 0)
                 {
-                    <MudAlert Severity="Severity.Error">@errorMessage</MudAlert>
-                }
-                else if (feedPosts.Count == 0)
-                {
-                    <MudAlert Severity="Severity.Info">Dit feed er tomt. Her vises opslag fra de profiler, du følger.</MudAlert>
+                    <MudAlert Severity="Severity.Info">Der er ingen opslag endnu.</MudAlert>
                 }
                 else
                 {
                     <div class="home__posts">
                         @foreach (FeedPost feedPost in feedPosts)
                         {
+                            @* Reuse the existing card. @key identifies each post for Blazor. *@
                             <FeedPostComponent @key="feedPost.Id" Feedpost="feedPost" />
                         }
                     </div>
@@ -47,14 +42,7 @@
 
             <aside class="home__forum">
                 <Sidebox Title="Samtaler i forum">
-                    <ErrorBoundary>
-                        <ChildContent>
-                            <ForumPostCollection />
-                        </ChildContent>
-                        <ErrorContent>
-                            <MudAlert Severity="Severity.Error">Samtalerne kunne ikke hentes. Prøv igen om lidt.</MudAlert>
-                        </ErrorContent>
-                    </ErrorBoundary>
+                    <ForumPostCollection />
                     <Button Design="Button.ButtonDesign.GreenLink" Href="/forum">Se alle samtaler</Button>
                 </Sidebox>
             </aside>
@@ -64,30 +52,18 @@
 
 @code {
     private List<FeedPost> feedPosts = new List<FeedPost>();
-    private bool isLoading = true;
-    private bool isAuthenticated;
-    private string? errorMessage;
+    private bool isAuthenticated = false;
 
     protected override async Task OnInitializedAsync()
     {
-        try
+        // check whether the current user is signed in.
+        AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
+        isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+
+        // only load the feed for signed in users.
+        if (isAuthenticated)
         {
-            AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
-            string? userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (state.User.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(userId))
-            {
-                isAuthenticated = true;
-                feedPosts = await feedPostRepository.GetAllByFollowedUsersAsync(userId);
-            }
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "Forsidens feed kunne ikke hentes.");
-            errorMessage = "Dit feed kunne ikke hentes. Prøv igen om lidt.";
-        }
-        finally
-        {
-            isLoading = false;
+            feedPosts = await feedPostRepository.GetAllAsync();
         }
     }
 }

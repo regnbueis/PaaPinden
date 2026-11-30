@@ -5,14 +5,12 @@
     color: #592b40;
 }
 
-h1 {
-    margin: 0 0 1.5rem;
-    font: 700 2rem/1.2 Georgia, "Times New Roman", serif;
-}
-
 h2 {
     margin: 0 0 1rem;
-    font: 700 1.5rem/1.2 Georgia, "Times New Roman", serif;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.2;
 }
 
 .home__login {
@@ -21,7 +19,6 @@ h2 {
     align-items: flex-start;
     gap: 1rem;
 }
-
 .home__columns {
     display: flex;
     align-items: flex-start;
@@ -29,8 +26,10 @@ h2 {
 }
 
 .home__feed {
-    flex: 1 1 22rem;
-    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 22rem;
+   min-width: 0;
 }
 
 .home__posts {
@@ -50,7 +49,9 @@ h2 {
 }
 
 .home__forum {
-    flex: 1 1 32rem;
+  flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 32rem;
     min-width: 0;
 }
 
@@ -62,6 +63,8 @@ h2 {
 
     .home__feed,
     .home__forum {
-        flex: 0 0 auto;
+        flex-grow: 0;
+        flex-shrink: 0;
+        flex-basis: auto;
     }
 }
