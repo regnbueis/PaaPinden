@@ -114,29 +114,6 @@ h1 {
     object-fit: contain;
 }
 
-.tag-input {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-}
-
-.tag-input ::deep .mud-input-control {
-    flex: 1;
-    min-width: 0;
-}
-
-.conversation-tags {
-    display: flex;
-    flex-wrap: wrap;
-    margin-top: .5rem;
-}
-
-.conversation-tags ::deep .mud-chip {
-    background: #e5e5d5;
-    color: #592b40;
-    max-width: 100%;
-}
-
 .conversation-form__visibility {
     margin: 1.5rem 0 0;
     color: #8f7481;

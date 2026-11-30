@@ -73,26 +73,7 @@
                                       Validation="@(new Func<string, string?>(ValidateLink))" />
                     </div>
 
-                    <div class="conversation-form__extra">
-                        <span class="conversation-form__label">Tags (valgfrit)</span>
-                        <div class="tag-input">
-                            <MudTextField T="string" @bind-Value="newTag" Placeholder="Fx vendepinde" Variant="Variant.Outlined"
-                                          Immediate="true" OnKeyDown="HandleTagKeyDown" MaxLength="31" aria-label="Nyt tag" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Add" OnClick="AddTag" aria-label="Tilføj tag" />
                         </div>
-                        <div class="conversation-tags">
-                            @foreach (string tag in post.Tags)
-                            {
-                                <MudChip T="string" Value="tag" OnClose="RemoveTag" Size="Size.Small">#@tag</MudChip>
-                            }
-                        </div>
-                        <small>Op til fem tags. Tryk Enter eller + for at tilføje.</small>
-                        @if (tagError != null)
-                        {
-                            <MudAlert Severity="Severity.Error" Dense="true">@tagError</MudAlert>
-                        }
-                    </div>
-                </div>
                 <p class="conversation-form__visibility">Samtalen bliver synlig for andre i forum.</p>
             </MudForm>
 
@@ -129,9 +110,7 @@
     private ForumPost post = new ForumPost();
     private ApplicationUser? author;
     private ForumPostTopic? selectedTopic;
-    private string newTag = string.Empty;
     private string? errorMessage;
-    private string? tagError;
     private string? imageError;
     private bool isSaving;
     private bool isUploading;
@@ -162,46 +141,6 @@
             return null;
         }
         return "Brug et link, der begynder med https:// eller http://.";
-    }
-
-    private void AddTag()
-    {
-        tagError = null;
-        string tag = ForumPost.NormalizeTag(newTag);
-        if (!ForumPost.IsValidTag(tag))
-        {
-            tagError = "Brug 1–30 bogstaver, tal, bindestreger eller understregninger uden mellemrum.";
-            return;
-        }
-        if (post.Tags.Contains(tag))
-        {
-            newTag = string.Empty;
-            return;
-        }
-        if (post.Tags.Count >= ForumPost.MaximumTagCount)
-        {
-            tagError = "Du kan tilføje højst fem tags.";
-            return;
-        }
-        post.Tags.Add(tag);
-        newTag = string.Empty;
-    }
-
-    private void HandleTagKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Enter")
-        {
-            AddTag();
-        }
-    }
-
-    private void RemoveTag(MudChip<string> chip)
-    {
-        if (chip.Value != null)
-        {
-            post.Tags.Remove(chip.Value);
-        }
-        tagError = null;
     }
 
     private async Task UploadImageAsync(IBrowserFile? file)
@@ -286,14 +225,7 @@
             {
                 return;
             }
-            if (!string.IsNullOrWhiteSpace(newTag))
-            {
-                AddTag();
-            }
-            if (tagError != null)
-            {
-                return;
-            }
+
             AuthenticationState state = await authenticationStateProvider.GetAuthenticationStateAsync();
             ApplicationUser? currentUser = await userManager.GetUserAsync(state.User);
             if (state.User.Identity?.IsAuthenticated != true || currentUser == null)
