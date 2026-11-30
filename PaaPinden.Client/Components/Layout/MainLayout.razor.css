@@ -65,8 +65,6 @@
 
     .app-layout__sidebar {
         flex: 0 0 auto;
-        position: static;
-        height: auto;
         width: 100%;
         border-right: 0;
         border-bottom: 1px solid #decfc3;
