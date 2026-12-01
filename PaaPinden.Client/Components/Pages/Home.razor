@@ -34,7 +34,7 @@
                         @foreach (FeedPost feedPost in feedPosts)
                         {
                             @* reuse the existing card. @key identifies each post for Blazor. *@
-                            <FeedPostComponent @key="feedPost.Id" Feedpost="feedPost" />
+                            <FeedPostCard @key="feedPost.Id" Feedpost="feedPost" ImageHeight="150" />
                         }
                     </div>
                 }

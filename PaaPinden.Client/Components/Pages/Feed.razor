@@ -1,0 +1,33 @@
+﻿@inject IFeedPostRepository feedPostRepository
+
+@page "/mit-feed"
+
+<h3 style="color: var(--text-purple-color); font-weight: bold;">Find inspiration</h3>
+@if (feedposts == null)
+{
+    <div class="spinner-border" style="color: #a75f77 !important; width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+}
+else
+{
+    <div class="masonry p-3">
+        @foreach (FeedPost feedpost in feedposts)
+        {
+            <div class="masonry-item mb-3">
+                <FeedPostCard Feedpost="feedpost" ShowButtons="false" ShowWholeDescription="false" />
+            </div>
+        }
+    </div>
+}
+
+
+@code {
+    private List<FeedPost> feedposts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        feedposts = await feedPostRepository.GetAllAsync();
+    }
+
+}

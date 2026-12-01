@@ -1,0 +1,56 @@
+﻿@inject IFeedPostRepository feedPostRepository
+
+<div class="card rounded-3" style="width: 18rem;">
+    <NavLink class="nav-link" href="@($"feedpost/{Feedpost.Id}")">
+        <img src="data:@Feedpost.MediaType;base64,@Convert.ToBase64String(Feedpost.Media)" style="@(ImageHeight != 0 ? $"height: {ImageHeight}px;" : "")" class="card-img-top rounded-3 object-fit-cover" alt="...">
+    </NavLink>
+    <div class="card-body">
+        <div class="d-flex justify-content-between">
+            <div class="d-flex">
+                <UserInfo User="Feedpost.User" Size="30"></UserInfo>
+            </div>
+            @if (ShowButtons)
+            {
+                <div class="d-flex">
+                    <Button Design="Button.ButtonDesign.Like" OnClick="Like"></Button>
+                    <Button Design="Button.ButtonDesign.Save"></Button>
+                </div>
+            }
+            
+        </div>
+        @if (ShowWholeDescription || Feedpost.Description.Length <= 50)
+        {
+            <p class="card-text">@Feedpost.Description</p>
+        }
+        else
+        {
+            string shortDescription = Feedpost.Description.Substring(0, 50) + "...";
+            <p class="card-text">@shortDescription</p>
+        }
+
+    </div>
+</div>
+
+
+@code {
+    [Parameter]
+    public FeedPost Feedpost { get; set; }
+    [Parameter]
+    public bool ShowButtons { get; set; } = true;
+    [Parameter]
+    public bool ShowWholeDescription { get; set; } = true;
+    [Parameter]
+    public int ImageHeight { get; set; } = 0;
+
+    //[Parameter]
+    //public EventCallback OnSave { get; set; } // ikke implemnteret endnu
+
+    public async Task Like()
+    {
+        Feedpost.Likes += 1;
+        await feedPostRepository.UpdateAsync(Feedpost);
+    }
+
+
+
+}

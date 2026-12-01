@@ -1,0 +1,15 @@
+/* CSS for Feed component */
+.masonry { /* Murværk - klassen som skaber murværk udseendet */
+    column-count: 4;
+    column-gap: 1rem;
+}
+
+.masonry-item {
+    break-inside: avoid; /* et kort må ikke deles over to kolonner */
+}
+
+/* De tre linjer gør layoutet responsivt, så antallet af kolonner falder, 
+    når skærmen bliver smallere. */
+@media (max-width: 1199.98px) { .masonry { column-count: 3; } }
+@media (max-width: 767.98px)  { .masonry { column-count: 2; } }
+@media (max-width: 575.98px)  { .masonry { column-count: 1; } }
