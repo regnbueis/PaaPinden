@@ -32,12 +32,12 @@ else if (User != null)
             @* <Button Design="Button.ButtonDesign.GreenLink" OnClick="() => Select('projects')">Projekter</Button> *@
         </div>
 
-        <div class="row mt-3">
+        <div class="row g-4 mt-3">
             @if (selection == ProfileSelection.Feed)
             {
                 @foreach (FeedPost feedPost in feedPosts)
                 {
-                    <div class="col">
+                    <div class="col-auto">
                         <FeedPostCard Feedpost="feedPost" ImageHeight="150" />
                     </div>
                 }
@@ -46,7 +46,7 @@ else if (User != null)
             {
                 @foreach (ForumPost forumPost in forumPosts)
                 {
-                    <div class="col">
+                    <div class="col-auto">
                         <ForumPostOrganism Post="forumPost" />
                     </div>
                 }
