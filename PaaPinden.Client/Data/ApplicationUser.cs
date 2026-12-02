@@ -25,4 +25,5 @@ public class ApplicationUser : IdentityUser
     public List<ForumPost> ForumPosts { get; set; }
     public List<Follow> Followers { get; set; }
     public List<Follow> Following { get; set; }
+    public List<Comment> Comments { get; set; }
 }

@@ -252,10 +252,49 @@ namespace PaaPinden.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("PaaPinden.Models.Comment", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FeedPostId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ForumPostId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Likes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeedPostId");
+
+                    b.HasIndex("ForumPostId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Comments");
+                });
+
             modelBuilder.Entity("PaaPinden.Models.FeedPost", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -309,6 +348,9 @@ namespace PaaPinden.Migrations
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -448,6 +490,31 @@ namespace PaaPinden.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PaaPinden.Models.Comment", b =>
+                {
+                    b.HasOne("PaaPinden.Models.FeedPost", "FeedPost")
+                        .WithMany("Comments")
+                        .HasForeignKey("FeedPostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PaaPinden.Models.ForumPost", "ForumPost")
+                        .WithMany("Comments")
+                        .HasForeignKey("ForumPostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PaaPinden.Data.ApplicationUser", "User")
+                        .WithMany("Comments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FeedPost");
+
+                    b.Navigation("ForumPost");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PaaPinden.Models.FeedPost", b =>
                 {
                     b.HasOne("PaaPinden.Data.ApplicationUser", "User")
@@ -491,6 +558,8 @@ namespace PaaPinden.Migrations
 
             modelBuilder.Entity("PaaPinden.Data.ApplicationUser", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("FeedPosts");
 
                     b.Navigation("Followers");
@@ -498,6 +567,16 @@ namespace PaaPinden.Migrations
                     b.Navigation("Following");
 
                     b.Navigation("ForumPosts");
+                });
+
+            modelBuilder.Entity("PaaPinden.Models.FeedPost", b =>
+                {
+                    b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("PaaPinden.Models.ForumPost", b =>
+                {
+                    b.Navigation("Comments");
                 });
 #pragma warning restore 612, 618
         }

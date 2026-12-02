@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Client;
 using PaaPinden.Models;
 
 namespace PaaPinden.Data
@@ -9,6 +10,7 @@ namespace PaaPinden.Data
         public DbSet<FeedPost> FeedPosts { get; set; }
         public DbSet<ForumPost> ForumPosts { get; set; }
         public DbSet<Follow> Follows { get; set; }
+        public DbSet<Comment> Comments { get; set; }
 
         public PaaPindenContext(DbContextOptions options) : base(options)
         {
@@ -39,6 +41,24 @@ namespace PaaPinden.Data
                 .HasOne<ApplicationUser>(follow => follow.FollowedUser)
                 .WithMany(user => user.Followers)
                 .HasForeignKey(follow => follow.FollowedUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Comment>()
+                .HasOne<ApplicationUser>(comment => comment.User)
+                .WithMany(user => user.Comments)
+                .HasForeignKey(comment => comment.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            builder.Entity<Comment>()
+                .HasOne<FeedPost>(comment => comment.FeedPost)
+                .WithMany(feedpost => feedpost.Comments)
+                .HasForeignKey(comment => comment.FeedPostId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            builder.Entity<Comment>()
+                .HasOne<ForumPost>(comment => comment.ForumPost)
+                .WithMany(forumpost => forumpost.Comments)
+                .HasForeignKey(comment => comment.ForumPostId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             base.OnModelCreating(builder);
