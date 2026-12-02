@@ -1,0 +1,80 @@
+﻿@inject IJSRuntime jsruntime
+@inject NavigationManager navigationManager
+@inject IUserRepository userRepository
+@inject IFeedPostRepository feedPostRepository
+
+<MudPaper Outlined="true" Class="post rounded-lg overflow-hidden">
+    <MudGrid Spacing="0">
+        <MudItem xs="12" md="6" Style="max-width: 650px;">
+            <MudImage Src="@postImage" ObjectFit="ObjectFit.Cover" Fluid="true" Style="width: 100%; max-width: 650px; max-height: 600px;" />
+        </MudItem>
+
+        <MudItem xs="12" md="6" Class="d-flex flex-column pa-5 gap-4">
+            <div class="d-flex align-center justify-content-between">
+                <UserInfo User="@FeedPost.User" Size="34" />
+
+                @if (AuthenticatedUser != null && !isPoster)
+                {
+                    @if (isFollowing)
+                    {
+                        <Button Design="Button.ButtonDesign.Pink" OnClick="@UnfollowAuthor">Følger</Button>
+                    }
+                    else
+                    {
+                        <Button Design="Button.ButtonDesign.Pink" OnClick="@FollowAuthor">Følg</Button>
+                    }
+                }
+            </div>
+
+            <MudText Typo="Typo.body1">@FeedPost.Description</MudText>
+
+            <div class="d-flex align-items-center justify-content-between mt-auto">
+                <Button Design="Button.ButtonDesign.Like" @onclick="Like">@FeedPost.Likes</Button>
+                <Button Design="Button.ButtonDesign.Message">0</Button>
+                <Button Design="Button.ButtonDesign.Save">Gem</Button>
+                <Button Design="Button.ButtonDesign.Save" @onclick="CopyToClipboard">Del</Button>
+            </div>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@code {
+    [CascadingParameter]
+    public ApplicationUser? AuthenticatedUser { get; set; }
+
+    [Parameter]
+    public FeedPost FeedPost { get; set; }
+
+    private string postImage => $"data:{FeedPost.MediaType};base64,{Convert.ToBase64String(FeedPost.Media)}";
+    private bool isPoster => AuthenticatedUser?.Id == FeedPost.User?.Id;
+    private bool isFollowing => AuthenticatedUser?.Following.Any(x => x.FollowedUserId == FeedPost.User?.Id) ?? false;
+
+    public async Task FollowAuthor()
+    {
+        if (FeedPost.User == null) return;
+        if (AuthenticatedUser == null) return;
+        if (isFollowing) return;
+
+        await userRepository.FollowAsync(AuthenticatedUser.Id, FeedPost.User.Id);
+    }
+
+    public async Task UnfollowAuthor()
+    {
+        if (FeedPost.User == null) return;
+        if (AuthenticatedUser == null) return;
+        if (!isFollowing) return;
+
+        await userRepository.UnfollowAsync(AuthenticatedUser.Id, FeedPost.User.Id);
+    }
+
+    public void Like()
+    {
+        FeedPost.Likes++;
+        feedPostRepository.UpdateAsync(FeedPost);
+    }
+
+    public void CopyToClipboard()
+    {
+        jsruntime.InvokeVoidAsync("navigator.clipboard.writeText", navigationManager.Uri);
+    }
+}

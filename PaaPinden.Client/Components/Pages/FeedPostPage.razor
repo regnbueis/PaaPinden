@@ -1,0 +1,43 @@
+﻿@inject IFeedPostRepository feedPostRepository
+@page "/feedpost/{FeedPostId}"
+
+@if (isLoading)
+{
+    <PageTitle>Feed post</PageTitle>
+
+    <div class="spinner-border" style="color: #a75f77 !important; width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+}
+else if (feedPost != null)
+{
+    <PageTitle>Feed post</PageTitle>
+
+    <div class="d-flex flex-column gap-3">
+        <NavLink Href="/mit-feed" style="width: fit-content;">
+            <MudText Color="Color.Info">Tilbage til inspiration</MudText>
+        </NavLink>
+
+        <FeedPostDetail FeedPost="@feedPost" />
+    </div>
+}
+else
+{
+    <PageTitle>Feed post</PageTitle>
+    <p>Der blev ikke fundet noget feed post.</p>
+}
+
+@code {
+    [Parameter]
+    public string FeedPostId { get; set; }
+
+    private Models.FeedPost? feedPost;
+    private bool isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        feedPost = await feedPostRepository.GetByIdAsync(FeedPostId);
+        isLoading = false;
+    }
+}
