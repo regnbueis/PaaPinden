@@ -1,4 +1,5 @@
 ﻿using PaaPinden.Data;
+using PaaPinden.Models;
 
 namespace PaaPinden.Contracts
 {
@@ -10,7 +11,10 @@ namespace PaaPinden.Contracts
         string Description { get; set; }
         int Likes { get; set; }
         string Link { get; set; }
+
+        DateTime Created { get; set; }
         string UserId { get; set; }
         ApplicationUser? User { get; set; }
+        List<Comment> Comments { get; set; }
     }
 }
