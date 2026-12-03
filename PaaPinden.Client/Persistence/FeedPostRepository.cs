@@ -19,6 +19,7 @@ namespace PaaPinden.Persistence
             using PaaPindenContext _context = _factory.CreateDbContext();
 
             feedPost.Id = Guid.NewGuid().ToString();
+            feedPost.Created = DateTime.Now;
             _context.FeedPosts.Add(feedPost);
             await _context.SaveChangesAsync();
         }
@@ -63,6 +64,7 @@ namespace PaaPinden.Persistence
             return await _context.FeedPosts
                 .Where(x => x.Id == feedPostId)
                 .Include(x => x.User)
+                .Include(x => x.Comments)
                 .FirstOrDefaultAsync();
         }
 

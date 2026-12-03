@@ -22,5 +22,7 @@ namespace PaaPinden.Models
 
         public string UserId { get; set; }
         public ApplicationUser? User { get; set; }
+        public DateTime Created { get; set; }
+        public List<Comment> Comments { get; set; }
     }
 }

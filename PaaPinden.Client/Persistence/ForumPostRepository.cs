@@ -48,6 +48,7 @@ namespace PaaPinden.Persistence
             forumPost.Title = forumPost.Title.Trim();
             forumPost.Description = forumPost.Description.Trim();
             forumPost.Link = forumPost.Link?.Trim() ?? string.Empty;
+            forumPost.Created = DateTime.Now;
             // Use the existing users foreign key without inserting the supplied user object
             forumPost.User = null;
             _context.ForumPosts.Add(forumPost);
@@ -93,6 +94,7 @@ namespace PaaPinden.Persistence
             return await _context.ForumPosts
                 .AsNoTracking()
                 .Include(x => x.User)
+                .Include(x => x.Comments)
                 .FirstOrDefaultAsync(x => x.Id == id);
         }
 
