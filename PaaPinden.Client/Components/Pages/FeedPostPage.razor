@@ -1,5 +1,6 @@
 ﻿@inject IFeedPostRepository feedPostRepository
 @page "/feedpost/{FeedPostId}"
+@using MudX.Docs.Chat
 
 @if (isLoading)
 {
@@ -19,6 +20,8 @@ else if (feedPost != null)
         </NavLink>
 
         <FeedPostDetail FeedPost="@feedPost" />
+
+        <CommentsSection Comments="feedPost.Comments"></CommentsSection>
     </div>
 }
 else

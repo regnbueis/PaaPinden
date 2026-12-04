@@ -1,0 +1,115 @@
+﻿@namespace MudX.Docs.Chat
+@inject NavigationManager NavigationManager
+
+<h3>Chat Application</h3>
+
+@if (User != null && Comments != null)
+{
+    @* <div role="log"
+         aria-live="polite"
+         aria-relevant="additions"
+         aria-label="Conversation transcript">
+
+    
+        @foreach (var message in Messages)
+        {
+            string[] msgArr = message.Split(":", 2);
+            if (msgArr[0] == User.UserName)
+            {
+                <MudXChat ChatPosition="MudX.ChatBubblePosition.Start">
+                    <MudXChatHeader Name="@msgArr[0]" />
+                    <MudXChatBubble Color="Color.Primary" Variant="Variant.Filled">@msgArr[1]</MudXChatBubble>
+                </MudXChat>
+            }
+            else
+            {
+                <MudXChat ChatPosition="MudX.ChatBubblePosition.End">
+                    <MudXChatHeader Name="@msgArr[0]" />
+                    <MudXChatBubble Color="Color.Secondary" Variant="Variant.Filled">@msgArr[1]</MudXChatBubble>
+                </MudXChat>
+            }
+        }
+    </div> *@
+
+
+    <div>
+        @foreach (Comment comment in Comments)
+        {
+            <CommentMolecule Comment="comment"></CommentMolecule>
+        }
+    </div>
+
+    <div>
+        <input @bind="User.UserName" disabled="disabled" placeholder="Enter your name" />
+        <input @bind="TextInput" placeholder="Enter your message" @onkeyup="SendOnEnter" />
+        <button @onclick="SendMessage">Send</button>
+    </div>
+}
+
+
+
+@code {
+    //private Task<AuthenticationState>? AuthState { get; set; }
+    [CascadingParameter] 
+    public ApplicationUser? User { get; set; }
+    [Parameter]
+    public List<Comment>? Comments { get; set; }
+    [Parameter]
+    public string FeedPostId { get; set; }
+    [Parameter]
+    public string ForumPostId { get; set; }
+
+    private HubConnection? hubConnection;
+    private string? TextInput;
+    private List<string> Messages = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Initialize SignalR connection
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(NavigationManager.ToAbsoluteUri("/commenthub"))
+            .Build();
+        //var user = (await AuthState!).User;
+        //bruger = await userManager.GetUserAsync(user);
+        //UserName = bruger.UserName;
+
+        // Listen to incoming messages
+        hubConnection.On<ApplicationUser, string, DateTime, string>("ReceiveMessage", (user, message, DateTime.Now, ) =>
+        {
+            Messages.Add($"{user}:{message}");
+            InvokeAsync(StateHasChanged);
+        });
+
+        // Start connection
+        await hubConnection.StartAsync();
+    }
+
+    private async Task SendMessage()
+    {
+        if (!string.IsNullOrEmpty(User.UserName) && !string.IsNullOrEmpty(MessageInput) && hubConnection is not null)
+        {
+            await hubConnection.SendAsync("SendMessage", User.UserName, MessageInput);
+            TextInput = string.Empty;
+        }
+    }
+
+    private async Task SendOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            Comment newCommentToSave = new Comment
+            {
+
+            };
+            await SendMessage();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (hubConnection is not null)
+        {
+            await hubConnection.DisposeAsync();
+        }
+    }
+}

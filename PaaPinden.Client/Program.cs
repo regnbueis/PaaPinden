@@ -22,10 +22,12 @@ namespace PaaPinden
             });
 
             // Add services to the container.
+            builder.Services.AddSignalR();
 
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IFeedPostRepository, FeedPostRepository>();
             builder.Services.AddScoped<IForumPostRepository, ForumPostRepository>();
+            builder.Services.AddScoped<ICommentsRepository, CommentsRepostiry>();
 
             builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
@@ -76,6 +78,8 @@ namespace PaaPinden
             app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
             app.MapAdditionalIdentityEndpoints();
+
+            app.MapHub<CommentHub>("/commentHub");
 
             app.Run();
         }

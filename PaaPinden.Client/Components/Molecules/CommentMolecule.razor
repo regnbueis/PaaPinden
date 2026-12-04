@@ -1,0 +1,23 @@
+﻿@inject ICommentsRepository commentsRepository
+
+<div>
+    <div class="d-flex justify-content-evenly">
+        <UserInfo Size="30" User="Comment.User"></UserInfo>
+        <p>@Comment.Created.ToString("dd-MM-yyyy HH:mm")</p>
+        <Button Design="Button.ButtonDesign.Like" OnClick="onLike">@Comment.Likes</Button>
+    </div>
+    <p class="form-text">@Comment.Text</p>
+</div>
+
+@code {
+    [Parameter]
+    public Comment Comment { get; set; }
+
+    private async Task onLike()
+    {
+        Comment.Likes += 1;
+        await commentsRepository.UpdateAsync(Comment);
+    }
+
+
+}
