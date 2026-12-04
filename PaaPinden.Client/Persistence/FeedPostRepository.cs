@@ -65,6 +65,7 @@ namespace PaaPinden.Persistence
                 .Where(x => x.Id == feedPostId)
                 .Include(x => x.User)
                 .Include(x => x.Comments)
+                    .ThenInclude(x => x.User)
                 .FirstOrDefaultAsync();
         }
 

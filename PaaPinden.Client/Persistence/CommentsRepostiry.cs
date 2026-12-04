@@ -66,6 +66,7 @@ namespace PaaPinden.Persistence
 
             commentToUpdate.Text = comment.Text;
             commentToUpdate.Likes = comment.Likes;
+            _context.Comments.Update(commentToUpdate);
 
             await _context.SaveChangesAsync();
         }

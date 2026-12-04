@@ -8,6 +8,7 @@
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Identity
+@using MudX.Docs.Chat
 
 @page "/Forum/{id}"
 @*Breadcrumbs sættes ind her*@
@@ -63,6 +64,7 @@
 
     [Parameter]
     public string? Topic { get; set; }
+
 
     private bool IsPoster => Post.User == user;
     #region longer version of line 27

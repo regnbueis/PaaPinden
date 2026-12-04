@@ -46,6 +46,7 @@ else
         comments = feedPost?.Comments?
             .Select(c => new CommentViewModel
             {
+                Id = c.Id,
                 Text = c.Text,
                 Likes = c.Likes,
                 Created = c.Created,
@@ -54,6 +55,7 @@ else
                 FeedPostId = c.FeedPostId,
                 ForumPostId = c.ForumPostId
             })
+            .OrderBy(x => x.Created)
             .ToList();
 
         isLoading = false;

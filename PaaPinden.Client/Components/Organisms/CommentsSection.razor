@@ -1,7 +1,7 @@
 ﻿@namespace MudX.Docs.Chat
 @inject NavigationManager NavigationManager
 
-<h3>Chat Application</h3>
+<h3>Kommentarer</h3>
 
 @if (User != null && Comments != null)
 {
@@ -12,7 +12,9 @@
     
         @foreach (CommentViewModel comment in Comments)
         {
-            if (comment.UserId == User.Id)
+            <CommentMolecule Comment="comment"></CommentMolecule>
+
+            @* if (comment.UserId == User.Id)
             {
                 <MudXChat ChatPosition="MudX.ChatBubblePosition.Start">
                     <MudXChatHeader Name="@comment.Username" />
@@ -25,7 +27,7 @@
                     <MudXChatHeader Name="@comment.Username" />
                     <MudXChatBubble Color="Color.Secondary" Variant="Variant.Filled">@comment.Text</MudXChatBubble>
                 </MudXChat>
-            }
+            } *@
         }
     </div>
 

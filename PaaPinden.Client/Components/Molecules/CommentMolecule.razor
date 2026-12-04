@@ -1,9 +1,11 @@
 ﻿@inject ICommentsRepository commentsRepository
 
-<div>
-    <div class="d-flex justify-content-evenly">
-        <UserInfo Size="30" User="Comment.User"></UserInfo>
-        <p>@Comment.Created.ToString("dd-MM-yyyy HH:mm")</p>
+<div class="border-2 border-dark mb-2">
+    <div class="d-flex justify-content-between">
+        <div class="d-flex gap-3">
+            <p>@Comment.Username</p>
+            <p>@Comment.Created.ToString("dd-MM-yyyy HH:mm")</p>
+        </div>
         <Button Design="Button.ButtonDesign.Like" OnClick="onLike">@Comment.Likes</Button>
     </div>
     <p class="form-text">@Comment.Text</p>
@@ -11,12 +13,19 @@
 
 @code {
     [Parameter]
-    public Comment Comment { get; set; }
+    public CommentViewModel Comment { get; set; }
 
     private async Task onLike()
     {
-        Comment.Likes += 1;
-        await commentsRepository.UpdateAsync(Comment);
+        Comment? commentToUpdate = await commentsRepository.GetByIdAsync(Comment.Id);
+        if (commentToUpdate != null)
+        {
+            commentToUpdate.Likes += 1;
+            await commentsRepository.UpdateAsync(commentToUpdate);
+            
+            Comment.Likes += 1;
+        }
+        
     }
 
 
