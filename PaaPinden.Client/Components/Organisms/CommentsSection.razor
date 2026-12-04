@@ -5,39 +5,37 @@
 
 @if (User != null && Comments != null)
 {
-    @* <div role="log"
+    <div role="log"
          aria-live="polite"
          aria-relevant="additions"
          aria-label="Conversation transcript">
-
     
-        @foreach (var message in Messages)
+        @foreach (CommentViewModel comment in Comments)
         {
-            string[] msgArr = message.Split(":", 2);
-            if (msgArr[0] == User.UserName)
+            if (comment.UserId == User.Id)
             {
                 <MudXChat ChatPosition="MudX.ChatBubblePosition.Start">
-                    <MudXChatHeader Name="@msgArr[0]" />
-                    <MudXChatBubble Color="Color.Primary" Variant="Variant.Filled">@msgArr[1]</MudXChatBubble>
+                    <MudXChatHeader Name="@comment.Username" />
+                    <MudXChatBubble Color="Color.Primary" Variant="Variant.Filled">@comment.Text</MudXChatBubble>
                 </MudXChat>
             }
             else
             {
                 <MudXChat ChatPosition="MudX.ChatBubblePosition.End">
-                    <MudXChatHeader Name="@msgArr[0]" />
-                    <MudXChatBubble Color="Color.Secondary" Variant="Variant.Filled">@msgArr[1]</MudXChatBubble>
+                    <MudXChatHeader Name="@comment.Username" />
+                    <MudXChatBubble Color="Color.Secondary" Variant="Variant.Filled">@comment.Text</MudXChatBubble>
                 </MudXChat>
             }
         }
-    </div> *@
+    </div>
 
 
-    <div>
-        @foreach (Comment comment in Comments)
+    @* <div>
+        @foreach (Commen comment in Comments)
         {
             <CommentMolecule Comment="comment"></CommentMolecule>
         }
-    </div>
+    </div> *@
 
     <div>
         <input @bind="User.UserName" disabled="disabled" placeholder="Enter your name" />
@@ -53,7 +51,7 @@
     [CascadingParameter] 
     public ApplicationUser? User { get; set; }
     [Parameter]
-    public List<Comment>? Comments { get; set; }
+    public List<CommentViewModel>? Comments { get; set; }
     [Parameter]
     public string FeedPostId { get; set; }
     [Parameter]
@@ -61,7 +59,6 @@
 
     private HubConnection? hubConnection;
     private string? TextInput;
-    private List<string> Messages = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -74,9 +71,9 @@
         //UserName = bruger.UserName;
 
         // Listen to incoming messages
-        hubConnection.On<ApplicationUser, string, DateTime, string>("ReceiveMessage", (user, message, DateTime.Now, ) =>
+        hubConnection.On<CommentViewModel>("ReceiveMessage", (CommentViewModel comment) =>
         {
-            Messages.Add($"{user}:{message}");
+            Comments.Add(comment);
             InvokeAsync(StateHasChanged);
         });
 
@@ -86,9 +83,20 @@
 
     private async Task SendMessage()
     {
-        if (!string.IsNullOrEmpty(User.UserName) && !string.IsNullOrEmpty(MessageInput) && hubConnection is not null)
+        if (!string.IsNullOrEmpty(User.UserName) && !string.IsNullOrEmpty(TextInput) && hubConnection is not null)
         {
-            await hubConnection.SendAsync("SendMessage", User.UserName, MessageInput);
+            CommentViewModel comment = new CommentViewModel
+            {
+                Text = TextInput,
+                Likes = 0,
+                Created = DateTime.Now,
+                UserId = User.Id,
+                Username = User.Name,
+                FeedPostId = FeedPostId,
+                ForumPostId = ForumPostId
+            };
+
+            await hubConnection.SendAsync("SendMessage", comment);
             TextInput = string.Empty;
         }
     }
@@ -97,10 +105,6 @@
     {
         if (e.Key == "Enter")
         {
-            Comment newCommentToSave = new Comment
-            {
-
-            };
             await SendMessage();
         }
     }

@@ -20,8 +20,7 @@ else if (feedPost != null)
         </NavLink>
 
         <FeedPostDetail FeedPost="@feedPost" />
-
-        <CommentsSection Comments="feedPost.Comments"></CommentsSection>
+        <CommentsSection FeedPostId="@FeedPostId" Comments="comments" />
     </div>
 }
 else
@@ -35,12 +34,28 @@ else
     public string FeedPostId { get; set; }
 
     private Models.FeedPost? feedPost;
+    private List<CommentViewModel>? comments;
     private bool isLoading = true;
+    
 
     protected override async Task OnParametersSetAsync()
     {
         isLoading = true;
+        
         feedPost = await feedPostRepository.GetByIdAsync(FeedPostId);
+        comments = feedPost?.Comments?
+            .Select(c => new CommentViewModel
+            {
+                Text = c.Text,
+                Likes = c.Likes,
+                Created = c.Created,
+                UserId = c.UserId,
+                Username = c.User!.Name,
+                FeedPostId = c.FeedPostId,
+                ForumPostId = c.ForumPostId
+            })
+            .ToList();
+
         isLoading = false;
     }
 }
